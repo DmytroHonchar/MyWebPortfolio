@@ -12,7 +12,7 @@ The site is one page with these sections:
 | --- | --- |
 | Hero | Short introduction and a call to action |
 | Services | Custom design, affordable pricing, domain and hosting, SEO, useful features, support |
-| Portfolio | Live client sites: [Da Gurkha](https://dagurkhafinedining.com/) and [Momo's](https://momoslvp.com/), plus the Bella Napoli demo |
+| Portfolio | Live client sites: [Da Gurkha](https://dagurkhafinedining.com/) and [Momo's](https://momoslvp.com/), plus the [Hot Honey](https://animated-clafoutis-02aefe.netlify.app/) demo |
 | My process | Six steps from first contact to launch: idea, price agreement, content and development, review, hosting and SEO setup, payment and launch |
 | Testimonials | Client reviews, with swipe and dot navigation on mobile |
 | About | Who I am |
