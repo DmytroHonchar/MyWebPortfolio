@@ -74,7 +74,7 @@ MyWebPortfolio/
 
 ## Run locally
 
-Use Node.js 18 or newer. `npm start` builds the hero before starting Express.
+Use Node.js 18 or newer. `npm install` and `npm start` both build the hero, so it is ready however the server is started.
 After editing the street or its controls, run `npm run build` and refresh the page.
 Browsers without WebGL 2 show a still render from `public/images/street/`.
 The painted shopfronts, sky and foliage use generated textures in that folder.

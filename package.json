@@ -6,7 +6,8 @@
     "scripts": {
         "start": "node server/server.js",
         "build": "esbuild src/hero.js --bundle --minify --format=esm --outfile=public/cache/hero.js",
-        "prestart": "npm run build"
+        "prestart": "npm run build",
+        "postinstall": "npm run build"
     },
     "engines": {
         "node": ">=18"
