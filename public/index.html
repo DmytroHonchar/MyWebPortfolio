@@ -28,9 +28,6 @@
   <meta name="twitter:description" content="Dima delivers fast, responsive websites for cafés, salons, shops & more—with hosting & support. Serving Liverpool and the whole UK.">
   <!-- <meta name="twitter:image"       content="https://getdima.co.uk/images/social-preview.jpg"> -->
 
-  <!-- Preconnect for Performance -->
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-
   <!-- Favicons -->
   <link rel="icon"               href="/images/head.ico" type="image/x-icon">
   <link rel="shortcut icon"      href="/images/head.ico" type="image/x-icon">
@@ -40,7 +37,7 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/images/global-network.ico">
 
   <!-- CSS -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css"/>
+  <link rel="stylesheet" href="/vendor/aos-2.3.4/aos.css"/>
   <link rel="stylesheet" href="style.css">
 
   <!-- Structured Data (JSON-LD) -->
@@ -66,49 +63,99 @@
 <body>
 
   <!-- Hero Section -->
-  <section id="hero" class="hero" data-aos="fade">
-    <nav class="icon-navbar">
-      <a href="#hero" class="nav-item">
-        <img src="/images/home.png" alt="Home">
-        <span class="nav-label">Home</span>
-      </a>
-      <a href="#about" class="nav-item">
-        <img src="/images/profile.png" alt="About">
-        <span class="nav-label">About</span>
-      </a>
-      <a href="#services" class="nav-item">
-        <img src="images/cloud-service.png" alt="Services">
-        <span class="nav-label">Services</span>
-      </a>
-      <a href="#portfolio" class="nav-item">
-        <img src="/images/online-test.png" alt="Projects">
-        <span class="nav-label">Projects</span>
-      </a>
-      <a href="#testimonials" class="nav-item">
-        <img src="/images/feedback.png" alt="Reviews">
-        <span class="nav-label">Reviews</span>
-      </a>
-      <a href="#contact" class="nav-item">
-        <img src="/images/email.png" alt="Contact">
-        <span class="nav-label">Contact</span>
-      </a>
-    </nav>
+  <section id="hero" class="hero" aria-labelledby="hero-title">
+    <header class="hero-header">
+      <a class="hero-brand" href="#about">Dima<span>.</span></a>
+      <nav class="icon-navbar" aria-label="Main">
+        <a href="#hero" class="nav-item">
+          <img src="/images/home.png" alt="Home">
+          <span class="nav-label" aria-hidden="true">Home</span>
+        </a>
+        <a href="#about" class="nav-item">
+          <img src="/images/profile.png" alt="About">
+          <span class="nav-label" aria-hidden="true">About</span>
+        </a>
+        <a href="#services" class="nav-item">
+          <img src="images/cloud-service.png" alt="Services">
+          <span class="nav-label" aria-hidden="true">Services</span>
+        </a>
+        <a href="#portfolio" class="nav-item">
+          <img src="/images/online-test.png" alt="Projects">
+          <span class="nav-label" aria-hidden="true">Projects</span>
+        </a>
+        <a href="#testimonials" class="nav-item">
+          <img src="/images/feedback.png" alt="Reviews">
+          <span class="nav-label" aria-hidden="true">Reviews</span>
+        </a>
+        <a href="#contact" class="nav-item">
+          <img src="/images/email.png" alt="Contact">
+          <span class="nav-label" aria-hidden="true">Contact</span>
+        </a>
+      </nav>
+      <span class="hero-location">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>
+        </svg>
+        Liverpool, UK
+      </span>
+    </header>
     <div class="hero-content">
-      <p class="subheading" data-aos="fade-up" data-aos-duration="800">
-        Fast, responsive, and built to help you attract more customers.
-      </p>
-      <h1 class="outline-text1" data-aos="fade-up" data-aos-delay="200" data-aos-duration="800">
-        Simple Websites for
-      </h1>
-      <h1 class="outline-text2" data-aos="fade-up" data-aos-delay="400" data-aos-duration="800">
-        Local Businesses
-      </h1>
-      <div class="hero-buttons" data-aos="fade-up" data-aos-delay="600" data-aos-duration="800">
-        <a href="#portfolio" class="btn">See My Work</a>
-        <a href="#contact" class="btn btn-secondary">Order Website</a>
+      <div class="hero-copy">
+        <h1 id="hero-title">Websites for<br>local businesses.</h1>
+        <p>I’m Dima, a web developer based in Liverpool. I design and build fast, mobile-friendly websites from £200.</p>
+        <div class="hero-buttons">
+          <a href="#portfolio" class="btn">See my work
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M5 12h14m-6-6 6 6-6 6"/>
+            </svg>
+          </a>
+          <a href="#contact" class="btn btn-secondary">Get a quote</a>
+        </div>
       </div>
     </div>
+    <div class="hero-scene">
+      <picture>
+        <source media="(max-width: 760px), (max-aspect-ratio: 1/1)" srcset="/images/street/portrait.webp">
+        <img class="hero-poster" src="/images/street/block.webp" alt="Eight small shops with lit windows on a street corner at night" fetchpriority="high">
+      </picture>
+      <canvas class="hero-block" role="slider" aria-label="Rotate the street" aria-valuemin="1" aria-valuemax="8" aria-valuenow="1" aria-valuetext="Mori Coffee" tabindex="0" hidden></canvas>
+      <canvas class="hero-rain" hidden aria-hidden="true"></canvas>
+    </div>
+    <div class="street-controls" hidden>
+      <div class="street-weather">
+        <button type="button" data-action="rain" aria-label="Rain" title="Toggle rain" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M5 15a4.7 4.7 0 0 1 1-9 6 6 0 0 1 11.5 2 4 4 0 0 1 1 7M9 13l-1 4m5-4-2 8m6-8-1 4M7 20v.3"/></svg>
+        </button>
+        <button type="button" data-action="time" data-time="night" aria-label="Time: night. Change to day" title="Change to day">
+          <svg viewBox="0 0 24 24"><path d="M3 17.5h18M7 21h10M7 14a5 5 0 0 1 10 0M12 3v3.2M4.6 7.2l2 1.9m12.8-1.9-2 1.9"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M20.8 13.3A9 9 0 0 1 10.7 3.2a9 9 0 1 0 10.1 10.1Z"/></svg>
+          <svg viewBox="0 0 24 24"><path d="M12 7.6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8ZM12 2v2.4m0 15.2V22M2 12h2.4m15.2 0H22M4.9 4.9l1.7 1.7m10.8 10.8 1.7 1.7m0-14.2-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg>
+        </button>
+      </div>
+      <div class="street-tour">
+        <button type="button" data-action="prev" aria-label="Previous shop">
+          <svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg>
+        </button>
+        <button type="button" data-action="zoom" title="Look closer" aria-pressed="false">
+          <span class="shop-name" aria-live="polite">Mori Coffee</span>
+          <span class="street-hint">Drag to explore</span>
+        </button>
+        <button type="button" data-action="next" aria-label="Next shop">
+          <svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg>
+        </button>
+        <button type="button" data-action="expand" aria-label="Look closer" title="Look closer" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+    </div>
+    <a class="hero-scroll" href="#services" aria-label="Explore services">
+      <svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true">
+        <path d="M12 3v17m-7-7 7 7 7-7"/>
+      </svg>
+    </a>
   </section>
+  <script type="module" src="/cache/hero.js"></script>
 
   <!-- Services Section -->
   <section id="services" class="services-section" data-aos="fade-left">
@@ -710,7 +757,7 @@
     </div>
   </footer>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
+  <script src="/vendor/aos-2.3.4/aos.js"></script>
   <script src="/src/script.js"></script>
   
 </body>

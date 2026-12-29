@@ -38,6 +38,14 @@ document.addEventListener('DOMContentLoaded', function() {
       e.preventDefault();
       const targetId = this.getAttribute("href").substring(1);
       const target = document.getElementById(targetId);
+      if (this.closest('#hero') && target?.offsetParent === document.body) {
+        // The fade-up animation shifts the section's visible bounds before it enters view.
+        window.scrollTo({
+          top: target.offsetTop,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+        });
+        return;
+      }
       if (target) {
         target.scrollIntoView({
           behavior: "smooth",
