@@ -39,7 +39,9 @@ The site is one page with these sections:
 
 ```
 MyWebPortfolio/
+├── scripts/build.mjs  # Bundles the street and prepares compressed HTTP responses
 ├── server/
+│   ├── assets.js      # Compression and browser caching for static files
 │   └── server.js      # Express server: static files, inquiry form, security
 ├── public/            # index.html, style.css, images, sitemap.xml, robots.txt
 ├── art/               # Sources for the 3D people, houses and sign fonts (not needed to run the site)
@@ -52,6 +54,7 @@ MyWebPortfolio/
 │   ├── people.blend   # The finished characters, to open in Blender
 │   └── fonts.mjs      # Fetches the sign fonts
 ├── src/
+│   ├── assets.js      # Versioned URLs, model decoding and startup scheduling
 │   ├── street.js      # Street layout, painted shopfronts, lanterns and plants
 │   ├── houses.js      # Loads the eight buildings and paints brick, plaster, timber and tiles
 │   ├── fronts.js      # Signs, awnings, lamps and pavement props
@@ -76,6 +79,16 @@ MyWebPortfolio/
 
 Use Node.js 18 or newer. `npm install` and `npm start` both build the hero, so it is ready however the server is started.
 After editing the street or its controls, run `npm run build` and refresh the page.
+Restart Express after rebuilding to pick up the new compression manifest. During development
+the server can still serve changed files directly.
+
+The page starts independently of Three.js. While the street is in view, the browser loads
+the bundle behind the existing poster. The build generates versioned asset URLs and separate
+Brotli and gzip variants under `public/cache/http/`. Deploy with `npm start` and serve
+through Express to use them. The original model files remain usable on a plain static host.
+Lossless WebP copies of page images live in `public/images/optimized/` alongside the original
+PNG sources in `public/images/`. Update both when replacing a page image.
+
 Browsers without WebGL 2 show a still render from `public/images/street/`.
 The painted shopfronts, sky and foliage use generated textures in that folder.
 The rooms behind the windows are real 3D geometry.

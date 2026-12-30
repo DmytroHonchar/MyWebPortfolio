@@ -1,3 +1,4 @@
+import { asset, yieldPage } from './assets.js';
 import * as THREE from 'three';
 import { corner, fronts } from './fronts.js';
 import { buildHouses, loadHouses } from './houses.js';
@@ -275,19 +276,28 @@ export async function loadStreet() {
   const lettering = loadFaces();
   const people = loadPeople('/models/people.bin.gz');
   const houses = loadHouses('/models/houses.bin.gz');
-  const maps = await Promise.all(
+  const maps = Promise.all(
     ['shops', 'shops-west', 'garden', 'valley', 'clouds'].map(async (name) => {
-      const map = await loader.loadAsync('/images/street/' + name + '.webp');
+      const map = await loader.loadAsync(asset('/images/street/' + name + '.webp'));
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 4;
       return map;
     }),
   );
-  await Promise.all([people, houses, lettering]);
-  return maps;
+  const surfaces = maps.then(async ([east, west]) => {
+    const facades = [];
+    for (let i = 0; i < shops.length; i++) {
+      const map = repaint((i < 4 ? east : west).image, i, recolours[i]);
+      facades.push(new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }));
+      await yieldPage();
+    }
+    return facades;
+  });
+  const [textures, facades] = await Promise.all([maps, surfaces, people, houses, lettering]);
+  return { textures, facades };
 }
 
-export function buildStreet(scene, [east, west, garden], climate) {
+export async function buildStreet(scene, { textures: [, west, garden], facades }, climate) {
   const random = () => THREE.MathUtils.seededRandom();
   THREE.MathUtils.seededRandom(825);
   const boxShape = new THREE.BoxGeometry();
@@ -355,13 +365,6 @@ export function buildStreet(scene, [east, west, garden], climate) {
     color: 0x98acbd,
   });
   rustle(foliage);
-  const facades = shops.map(
-    (_, i) =>
-      new THREE.MeshBasicMaterial({
-        map: repaint((i < 4 ? east : west).image, i, recolours[i]),
-        side: THREE.DoubleSide,
-      }),
-  );
   const pavement = new THREE.MeshBasicMaterial({ map: stones });
   const local = new THREE.Matrix4();
   const transform = new THREE.Object3D();
@@ -812,6 +815,7 @@ export function buildStreet(scene, [east, west, garden], climate) {
     cables();
     treetop(index % 2, 2.56, -3.72, 4.8 + random(), index === 7 ? 7.69 : 4.55 + random() * 1.85);
     if (shop.japanese) plant(2, -3.5, 0.2, 0.29, 1.02, 0.95);
+    await yieldPage();
   }
 
   // A distant hedgerow and rail close the view through the side streets.

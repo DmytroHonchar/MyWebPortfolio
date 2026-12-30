@@ -15,11 +15,22 @@ const wrap = (value) => THREE.MathUtils.euclideanModulo(value, shops.length);
 
 if (context) {
   loadStreet()
-    .then(init)
+    .then(async assets => {
+      await new Promise(resolve => {
+        const observer = new IntersectionObserver(([entry]) => {
+          if (!entry.isIntersecting) return;
+          observer.disconnect();
+          resolve();
+        });
+        observer.observe(hero);
+      });
+      return init(assets);
+    })
     .catch((error) => console.warn('Using the street illustration', error));
 }
 
-function init(maps) {
+async function init(assets) {
+  const maps = assets.textures;
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 85);
@@ -29,16 +40,18 @@ function init(maps) {
   sun.position.set(-6, 9, 4);
   scene.add(light, sun);
   const air = climate();
-  const { animals, walkers, trees, targets, rooms, lights, lit, circuits, places, foliage, pavement } = buildStreet(
+  const { animals, walkers, trees, targets, rooms, lights, lit, circuits, places, foliage, pavement } = await buildStreet(
     scene,
-    maps,
+    assets,
     air,
   );
   let needsCover = true;
+  let reflectionOnly = true;
   const draw = landscape(scene, maps[3], maps[4], air);
   const setDrips = drips(scene, air, places);
   const size = new THREE.Vector2();
   const setRain = rainLayer(hero.querySelector('.hero-rain'));
+  await renderer.compileAsync(scene, camera);
   const controls = hero.querySelector('.street-controls');
   const button = (name) => controls.querySelector('[data-action="' + name + '"]');
   const copy = hero.querySelector('.hero-copy');
@@ -79,6 +92,8 @@ function init(maps) {
     if (needsCover) {
       coverRooms(renderer, scene, rooms, lights);
       needsCover = false;
+      frame = requestAnimationFrame(render);
+      return;
     }
     // At rest, aim for 60 fps, or 30 on touch screens to spare the battery.
     // Use every frame for camera movement.
@@ -158,7 +173,13 @@ function init(maps) {
     if (!(reduced.matches && still)) walkers.animate(clock + 1, heading, reduced.matches);
     animals(clock, dt, reduced.matches);
     for (const item of trees) item.rotation.y = heading;
-    draw(renderer, camera, 0.4 * Math.sin(heading + 0.19), mobile ? focus : 1, !still);
+    draw(renderer, camera, 0.4 * Math.sin(heading + 0.19), mobile ? focus : 1, !still, reflectionOnly);
+    if (reflectionOnly) {
+      reflectionOnly = false;
+      settled = true;
+      frame = requestAnimationFrame(render);
+      return;
+    }
     renderer.getSize(size);
     setRain(air.falling.value, clock, size.x, size.y);
     if (canvas.hidden && !context.isContextLost()) {
@@ -395,7 +416,7 @@ function init(maps) {
     setWeather(false);
   });
   canvas.addEventListener('webglcontextrestored', () => {
-    needsCover = true;
+    needsCover = reflectionOnly = true;
     schedule();
   });
   new ResizeObserver(() => {

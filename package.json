@@ -5,7 +5,7 @@
     "main": "server/server.js",
     "scripts": {
         "start": "node server/server.js",
-        "build": "esbuild src/hero.js --bundle --minify --format=esm --outfile=public/cache/hero.js",
+        "build": "node scripts/build.mjs",
         "prestart": "npm run build",
         "postinstall": "npm run build"
     },

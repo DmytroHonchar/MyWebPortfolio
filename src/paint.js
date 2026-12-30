@@ -1,3 +1,4 @@
+import { asset } from './assets.js';
 import * as THREE from 'three';
 
 export function paint(width, height, draw) {
@@ -26,7 +27,7 @@ export function loadFaces() {
   return Promise.all(
     faces.map(async (name) => {
       const file = name.toLowerCase().replaceAll(' ', '');
-      const face = new FontFace(name, `url(/fonts/signs/${file}.woff2) format("woff2")`);
+      const face = new FontFace(name, `url(${asset('/fonts/signs/' + file + '.woff2')}) format("woff2")`);
       document.fonts.add(await face.load());
     }),
   ).catch((error) => console.warn('Using plain sign lettering', error));

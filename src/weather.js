@@ -181,7 +181,7 @@ export function landscape(scene, valley, clouds, climate) {
   );
   street.rotation.x = -Math.PI / 2;
   scene.add(street);
-  return function draw(renderer, camera, phase, moon, moved = true) {
+  return function draw(renderer, camera, phase, moon, moved, reflectionOnly) {
     uniforms.moonLight.value = moon;
     const aspect = camera.aspect;
     uniforms.phase.value = phase;
@@ -203,7 +203,7 @@ export function landscape(scene, valley, clouds, climate) {
       renderer.setRenderTarget(null);
     }
     street.visible = sky.visible = true;
-    renderer.render(scene, camera);
+    if (!reflectionOnly) renderer.render(scene, camera);
   };
 }
 

@@ -265,3 +265,14 @@ if (contactForm) {
     });
   }
 });
+
+// Street startup
+const hero = document.getElementById('hero');
+if (hero) {
+  const start = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    start.disconnect();
+    import('/cache/hero.js').catch(error => console.warn('Using the street illustration', error));
+  });
+  start.observe(hero);
+}

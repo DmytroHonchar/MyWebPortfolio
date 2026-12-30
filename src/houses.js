@@ -1,3 +1,4 @@
+import { modelBuffer, yieldPage } from './assets.js';
 import * as THREE from 'three';
 import { breeze, gale, wind } from './wind.js';
 
@@ -7,10 +8,7 @@ let library = null;
 
 export async function loadHouses(url) {
   if (library) return;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Could not load ' + url);
-  const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
-  const buffer = await new Response(stream).arrayBuffer();
+  const buffer = await modelBuffer(url);
   const length = new DataView(buffer).getUint32(0, true);
   const index = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, length)));
   const start = 4 + length;
@@ -35,7 +33,9 @@ export async function loadHouses(url) {
     for (let c = 0; c < width; c++) for (let i = 0; i < count; i++) out[i * 4 + c] = raw[c * count + i];
     return out;
   }
-  library = index.map((entry, shop) => {
+  const buildings = [];
+  let slice = performance.now();
+  for (const [shop, entry] of index.entries()) {
     const n = entry.points;
     const geometry = new THREE.BufferGeometry();
     const position = columns(entry.pos, n, 3);
@@ -59,7 +59,7 @@ export async function loadHouses(url) {
     }
     geometry.setAttribute('print', new THREE.BufferAttribute(columns(entry.uv, n, 2), 2));
     const raw = bytes(entry.tri, entry.corners * 3);
-    const corners = new Uint32Array(entry.corners);
+    const corners = n < 65535 ? new Uint16Array(entry.corners) : new Uint32Array(entry.corners);
     let value = 0;
     for (let i = 0; i < entry.corners; i++) {
       const z = raw[i] | (raw[entry.corners + i] << 8) | (raw[2 * entry.corners + i] << 16);
@@ -68,8 +68,13 @@ export async function loadHouses(url) {
     }
     geometry.setIndex(new THREE.BufferAttribute(corners, 1));
     geometry.computeBoundingSphere();
-    return { geometry, solid: entry.solid, corners: entry.corners };
-  });
+    buildings.push({ geometry, solid: entry.solid, corners: entry.corners });
+    if (performance.now() - slice > 10) {
+      await yieldPage();
+      slice = performance.now();
+    }
+  }
+  library = buildings;
 }
 
 const vertexShader = `

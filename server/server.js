@@ -55,6 +55,7 @@ app.use(
 );
 
 // Serve static files
+app.use(require('./assets'));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use('/src', express.static(path.join(__dirname, '..', 'src')));
 

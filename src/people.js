@@ -1,3 +1,4 @@
+import { modelBuffer, yieldPage } from './assets.js';
 import * as THREE from 'three';
 import { faceUniforms } from './faces.js';
 import { floorY } from './rooms.js';
@@ -13,18 +14,12 @@ const vec = (a) => new V(...a);
 let library;
 
 export async function loadPeople(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`People: ${response.status}`);
-  let buffer = await response.arrayBuffer();
-  // Some hosts unpack .gz files on the way, so check before unpacking.
-  if (new DataView(buffer).getUint16(0) === 0x1f8b) {
-    const plain = new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
-    buffer = await new Response(plain).arrayBuffer();
-  }
+  const buffer = await modelBuffer(url);
   const size = new DataView(buffer).getUint32(0, true);
   const { bones, grip, fingers, people } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, size)));
   const base = 4 + size;
   const cast = {};
+  let slice = performance.now();
   for (const [name, p] of Object.entries(people)) {
     const geometry = new THREE.BufferGeometry();
     // Points are stored as steps from one to the next, a coordinate at a time.
@@ -51,6 +46,10 @@ export async function loadPeople(url) {
     geometry.setAttribute('weights', read(Uint8Array, 'weights', 4, true));
     geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(steps(Int16Array, 'index', 1, p.indices).buffer), 1));
     cast[name] = { geometry, rig: p.rig };
+    if (performance.now() - slice > 10) {
+      await yieldPage();
+      slice = performance.now();
+    }
   }
   library = { bones: Object.fromEntries(bones.map((bone, i) => [bone, i])), count: bones.length, grip, fingers, cast };
 }
