@@ -69,13 +69,16 @@ async function init(assets) {
   const time = glide(3);
   const rain = glide(2.8);
   // The street stays wet for a while, and a rainbow may follow the rain.
-  let wet = 0.4,
-    dripping = 0,
+  let wet = 1,
+    dripping = 1,
     rainbow = 0;
   let current, drag, frame, lastTime;
   // Where the visitor leans, from -1 to 1. It shifts the eye, so the rooms show their depth.
   const lean = new THREE.Vector2();
   const leanGoal = new THREE.Vector2();
+  const detail = new THREE.Vector3(0, 0, 1);
+  const detailGoal = detail.clone();
+  let pinch;
   // A phone shows part of a window at a time, so start where someone is working.
   const working = [0.95, 1, 1, 0.1, 0.95, 0.1, 0.3, 0.3];
   function faceStaff() {
@@ -114,6 +117,7 @@ async function init(assets) {
     if (inside < 0.45 || arrived) orbit = ease(orbit, destination, drag ? 32 : 6.5);
     focus = ease(focus, Number(level > 0), 6.5);
     lean.set(ease(lean.x, leanGoal.x, 5), ease(lean.y, leanGoal.y, 5));
+    for (const axis of ['x', 'y', 'z']) detail[axis] = ease(detail[axis], detailGoal[axis], 22);
     changeSky(dt);
     const growing = reveal(dt, reduced.matches);
     const index = wrap(Math.round(orbit));
@@ -157,6 +161,14 @@ async function init(assets) {
     camera.projectionMatrix.elements[8] =
       -2 * (mix(mobile ? 0 : 0.22, 0, 0) - (radius * Math.sin(offset) + target - pan) / width);
     camera.projectionMatrix.elements[9] = 2 * (anchor - (eye - 2.28) / height) - 1;
+    if (detail.z > 1) {
+      const projection = camera.projectionMatrix.elements;
+      const scale = 1 + near * (detail.z - 1);
+      projection[0] *= scale;
+      projection[5] *= scale;
+      projection[8] = projection[8] * scale - near * detail.x;
+      projection[9] = projection[9] * scale - near * detail.y;
+    }
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
     if (!reduced.matches) clock += dt;
@@ -205,7 +217,7 @@ async function init(assets) {
       inside === Number(level === 2) &&
       time.resting &&
       rain.resting &&
-      lean.equals(leanGoal);
+      lean.equals(leanGoal) && detail.equals(detailGoal);
     if (!settled || !reduced.matches) frame = requestAnimationFrame(render);
   }
 
@@ -276,11 +288,13 @@ async function init(assets) {
     }
   }
   function move(delta) {
+    detailGoal.set(0, 0, 1);
     destination = Math.round(destination) + delta;
     if (delta && portrait.matches) faceStaff();
     schedule();
   }
   function zoom(value) {
+    detailGoal.set(0, 0, 1);
     level = value;
     const close = level > 0;
     if (close) destination = Math.round(destination);
@@ -330,6 +344,62 @@ async function init(assets) {
     ray.setFromCamera(pointer, camera);
     return ray.intersectObjects(targets, false)[0]?.object.userData.index;
   }
+  // Pinch into a window, then magnify around the fingers.
+  function span(a, b) {
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  }
+  function midpoint(a, b) {
+    const rect = canvas.getBoundingClientRect();
+    return new THREE.Vector2(
+      (a.clientX + b.clientX - 2 * rect.left) / rect.width - 1,
+      1 - (a.clientY + b.clientY - 2 * rect.top) / rect.height,
+    );
+  }
+  canvas.addEventListener('touchstart', event => {
+    if (event.targetTouches.length < 2) return;
+    if (event.cancelable) event.preventDefault();
+    drag = null;
+    if (event.targetTouches.length !== 2) {
+      pinch = null;
+      return;
+    }
+    const [a, b] = event.targetTouches;
+    pinch = { distance: Math.max(1, span(a, b)), center: midpoint(a, b), start: detailGoal.clone(), level };
+  }, { passive: false });
+  canvas.addEventListener('touchmove', event => {
+    if (!pinch || event.targetTouches.length !== 2) return;
+    if (event.cancelable) event.preventDefault();
+    const [a, b] = event.targetTouches;
+    const ratio = span(a, b) / pinch.distance;
+    const entering = pinch.level < 2;
+    if (entering && level < 2) {
+      if (ratio < 0.8 && level === 1) {
+        zoom(0);
+        pinch = null;
+      } else if (ratio > 1.18) {
+        destination = Math.round(orbit);
+        zoom(2);
+      }
+      return;
+    }
+    const { start, center } = pinch;
+    const requested = start.z * ratio;
+    if (requested < 0.8) {
+      zoom(0);
+      pinch = null;
+      return;
+    }
+    const scale = THREE.MathUtils.clamp(entering ? ratio / 1.75 : requested, 1, 2.5);
+    const point = midpoint(a, b);
+    const shift = axis => THREE.MathUtils.clamp(
+      point[axis] - (center[axis] - start[axis]) * scale / start.z, 1 - scale, scale - 1,
+    );
+    detailGoal.set(shift('x'), shift('y'), scale);
+    schedule();
+  }, { passive: false });
+  const endPinch = () => { pinch = null; };
+  canvas.addEventListener('touchend', endPinch);
+  canvas.addEventListener('touchcancel', endPinch);
   canvas.addEventListener('pointerdown', (event) => {
     if (!event.isPrimary || event.button !== 0) return;
     canvas.setPointerCapture(event.pointerId);
@@ -425,7 +495,10 @@ async function init(assets) {
     poster.hidden = false;
     canvas.hidden = controls.hidden = true;
     zoom(0);
-    setWeather(false);
+    pinch = null;
+    drag = null;
+    rain.jump(1);
+    setWeather(true);
   });
   canvas.addEventListener('webglcontextrestored', () => {
     needsCover = reflectionOnly = true;
@@ -449,8 +522,9 @@ async function init(assets) {
     visibilityChanged();
   }, { threshold: Number.EPSILON }).observe(hero);
   document.addEventListener('visibilitychange', visibilityChanged);
-  // The page opens on a clear night.
   time.jump(times.indexOf('night'));
+  rain.jump(1);
+  air.shelter.value.set(1, 1);
   showTime();
-  setWeather(false);
+  setWeather(true);
 }

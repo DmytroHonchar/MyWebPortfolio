@@ -196,7 +196,7 @@ body {
 
 .hero-block {
   cursor: grab;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pan-y;
 }
 
 .hero-block.on-shop {

@@ -114,13 +114,15 @@ If you add a character the signs don't use yet, add it to `art/fonts.mjs` and ru
 
 Drag horizontally to orbit the block, or use the arrows to move one shop at a time.
 Click a shop to focus on it, and click again to look inside. At the window, move the
-mouse or swipe to look around the room. With the street focused, use the arrow keys to
+mouse or swipe to look around the room. On a touchscreen, spread two fingers over the street
+to enter the current shop. Spread again to zoom in up to 2.5×. Pinch inward to zoom out and
+return to the street. With the street focused, use the arrow keys to
 move, Enter to go closer, and Escape to step back. The rain button and the time button (evening, night, day) are independent. Both
 changes take a few seconds; the colours of each hour are in the table at the top of `src/skies.js`.
 Each act in `src/staff.js` places the tool first (a spout over a bucket, a blade on a board), and the hands, fingers and elbows follow.
 Faces are drawn in the shader from the values in `art/cast.py`, so people can blink, smile, talk and look up when you come to the window.
 The street targets 60 frames a second (30 at rest on touch screens) and pauses when the hero is off screen or the tab is hidden.
-The page opens on a clear night. The bakery sign flips at nightfall and moths gather near a few lamps.
+The page opens on a rainy night. The bakery sign flips at nightfall and moths gather near a few lamps.
 Sparrows perch on the wires on dry days. Rain sends Mori’s cat under the eaves and closes the bookshop door.
 Reduced motion skips camera easing, freezes the street and raindrops, and changes the time and weather at once.
 

@@ -100,7 +100,7 @@ export function passersBy(scene, lights, climate, { radius, circuits, halo }) {
       const { position, rotation } = person.root;
       rotation.y = path.sample(at, way, way * walker.offset, position);
       if (still && walker.open !== Number(wet)) person.last = null;
-      walker.open = still ? Number(wet) : THREE.MathUtils.damp(walker.open, Number(wet), 3.2, dt);
+      walker.open = still || dt === 0 ? Number(wet) : THREE.MathUtils.damp(walker.open, Number(wet), 3.2, dt);
       walk(walker, at, time);
       person.update(time, walker.gait);
       shade.position.set(position.x, ground + 0.002, position.z);
