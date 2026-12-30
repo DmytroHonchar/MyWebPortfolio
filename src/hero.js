@@ -17,11 +17,11 @@ if (context) {
   loadStreet(hero.clientWidth / hero.clientHeight < 0.65)
     .then(async assets => {
       await new Promise(resolve => {
-        const observer = new IntersectionObserver(([entry]) => {
-          if (!entry.isIntersecting) return;
+        const observer = new IntersectionObserver(entries => {
+          if (entries.at(-1).intersectionRatio <= 0) return;
           observer.disconnect();
           resolve();
-        });
+        }, { threshold: Number.EPSILON });
         observer.observe(hero);
       });
       return init(assets);
@@ -437,10 +437,10 @@ async function init(assets) {
   reduced.addEventListener('change', () => {
     schedule();
   });
-  new IntersectionObserver(([entry]) => {
-    onScreen = entry.isIntersecting;
+  new IntersectionObserver(entries => {
+    onScreen = entries.at(-1).intersectionRatio > 0;
     visibilityChanged();
-  }).observe(hero);
+  }, { threshold: Number.EPSILON }).observe(hero);
   document.addEventListener('visibilitychange', visibilityChanged);
   // The page opens on a clear night.
   time.jump(times.indexOf('night'));

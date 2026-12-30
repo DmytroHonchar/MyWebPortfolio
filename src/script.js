@@ -269,11 +269,11 @@ if (contactForm) {
 // Street startup
 const hero = document.getElementById('hero');
 if (hero) {
-  const start = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
+  const start = new IntersectionObserver(entries => {
+    if (entries.at(-1).intersectionRatio <= 0) return;
     start.disconnect();
     import('/cache/hero.js').catch(error => console.warn('Using the street illustration', error));
-  });
+  }, { threshold: Number.EPSILON });
   start.observe(hero);
 }
 

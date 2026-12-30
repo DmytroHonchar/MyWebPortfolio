@@ -32,7 +32,7 @@ function pack(name, bytes) {
   if (!existsSync('public' + path) || digest(readFileSync('public' + path)) !== id) {
     writeFileSync('public' + path, file);
   }
-  versions[path] = id;
+  versions[path] = 'v2-' + id;
 }
 
 const { source, start, info } = model('people');
