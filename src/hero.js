@@ -184,8 +184,15 @@ async function init(assets) {
     renderer.getSize(size);
     setRain(air.falling.value, clock, size.x, size.y);
     if (canvas.hidden && !context.isContextLost()) {
-      poster.hidden = true;
       canvas.hidden = controls.hidden = false;
+      if (!started && !reduced.matches && poster.naturalWidth && canvas.animate) {
+        const blendIn = canvas.animate({ opacity: [0, 1] }, { duration: 420, easing: 'ease-out' });
+        blendIn.onfinish = () => {
+          if (!canvas.hidden) poster.hidden = true;
+        };
+      } else {
+        poster.hidden = true;
+      }
       if (!started) {
         started = true;
         requestAnimationFrame(() => populate(schedule));

@@ -118,8 +118,10 @@
     </div>
     <div class="hero-scene">
       <picture>
-        <source media="(max-width: 760px), (max-aspect-ratio: 1/1)" srcset="/images/street/portrait.webp">
-        <img class="hero-poster" src="/images/street/block.webp" alt="Eight small shops with lit windows on a street corner at night" fetchpriority="high">
+        <source media="(max-aspect-ratio: 15/22), (max-width: 484px)" srcset="/images/street/street-phone.webp">
+        <source media="(max-width: 760px), (max-aspect-ratio: 1/1)" srcset="/images/street/street-tablet.webp">
+        <source media="(max-aspect-ratio: 3/2)" srcset="/images/street/street-narrow.webp">
+        <img class="hero-poster" src="/images/street/street-open.webp" alt="Eight small shops with lit windows on a street corner at night" fetchpriority="high">
       </picture>
       <canvas class="hero-block" role="slider" aria-label="Rotate the street" aria-valuemin="1" aria-valuemax="8" aria-valuenow="1" aria-valuetext="Mori Coffee" tabindex="0" hidden></canvas>
       <canvas class="hero-rain" hidden aria-hidden="true"></canvas>
