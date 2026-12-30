@@ -276,3 +276,17 @@ if (hero) {
   });
   start.observe(hero);
 }
+
+// Service icons
+const services = document.getElementById('services');
+if (services) {
+  const icons = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    icons.disconnect();
+    for (const image of services.querySelectorAll('img[data-src]')) {
+      image.src = image.dataset.src;
+      image.hidden = false;
+    }
+  }, { rootMargin: '60px' });
+  icons.observe(services.querySelector('.service-icon') || services);
+}

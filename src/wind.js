@@ -37,17 +37,18 @@ export function hangInWind(material) {
 
 // Painted trees and shrubs: the trunk holds still while the crown leans and its leaves shiver.
 // Four plants share one picture, so each stays inside its own quarter.
-export function rustle(material) {
+export function rustle(material, arrival) {
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { breeze, gale });
+    Object.assign(shader.uniforms, { breeze, gale, arrival });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRoot;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoot=modelMatrix[3].xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vRoot;' + wind)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRoot; uniform float arrival;' + wind)
       .replace(
         '#include <map_fragment>',
-        `vec2 quarter=floor(vMapUv*2.), leaf=fract(vMapUv*2.);
+        `if (arrival < 1. && arrival <= fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.00584))))) discard;
+        vec2 quarter=floor(vMapUv*2.), leaf=fract(vMapUv*2.);
         float phase=vRoot.x*1.7+vRoot.z*2.3, high=leaf.y*leaf.y*gust(vRoot);
         vec2 stir=vec2(.0066*sin(breeze*1.15+phase+leaf.y*1.4)+.0021*sin(breeze*2.9+phase+leaf.x*21.+leaf.y*13.),
                        .0012*sin(breeze*2.3+phase+leaf.x*17.-leaf.y*9.))*high;

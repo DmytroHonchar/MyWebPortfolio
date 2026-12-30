@@ -1,14 +1,28 @@
-import { asset } from './assets.js';
+import { asset, yieldPage } from './assets.js';
 import * as THREE from 'three';
+
+const later = new Set();
+const redraws = [];
+let pending;
 
 export function paint(width, height, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  draw(canvas.getContext('2d'), width, height);
+  const outer = pending;
+  pending = new Set();
+  const render = () => draw(canvas.getContext('2d'), width, height);
+  render();
+  const needed = pending;
+  pending = outer;
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
+  if (needed.size) redraws.push({ needed, render: () => {
+    canvas.width = width;
+    render();
+    map.needsUpdate = true;
+  } });
   return map;
 }
 
@@ -20,17 +34,37 @@ const faces = [
   'Yuji Syuku', 'Klee One', 'Holtwood One SC', 'Rye', 'Caveat Brush', 'Potta One', 'Limelight', 'Playball',
   'Federo', 'Pirata One', 'IM Fell English', 'Shrikhand', 'Kalam', 'Monoton', 'Tilt Neon', 'League Gothic',
 ];
-export const type = (size, face, fallback = serif) => `${size}px "${face}", ${fallback}`;
+export function type(size, face, fallback = serif) {
+  if (later.has(face)) pending?.add(face);
+  return `${size}px "${face}", ${fallback}`;
+}
 
-// Canvas text needs its fonts ready before the first stroke.
-export function loadFaces() {
-  return Promise.all(
-    faces.map(async (name) => {
-      const file = name.toLowerCase().replaceAll(' ', '');
-      const face = new FontFace(name, `url(${asset('/fonts/signs/' + file + '.woff2')}) format("woff2")`);
-      document.fonts.add(await face.load());
-    }),
-  ).catch((error) => console.warn('Using plain sign lettering', error));
+async function loadFace(name) {
+  const file = name.toLowerCase().replaceAll(' ', '');
+  const face = new FontFace(name, `url(${asset('/fonts/signs/' + file + '.woff2')}) format("woff2")`);
+  try {
+    document.fonts.add(await face.load());
+  } catch (error) {
+    console.warn('Using plain sign lettering', error);
+  }
+}
+
+export function loadFaces(narrow) {
+  const first = ['Yuji Syuku', 'Klee One'];
+  if (!narrow) first.push('Holtwood One SC', 'Rye', 'Monoton', 'Tilt Neon', 'League Gothic');
+  for (const name of faces) if (!first.includes(name)) later.add(name);
+  return Promise.all(first.map(loadFace));
+}
+
+export async function finishSigns(schedule) {
+  const fonts = new Map([...later].map(name => [name, loadFace(name)]));
+  await Promise.all(redraws.splice(0).map(async ({ needed, render }) => {
+    await Promise.all([...needed].map(name => fonts.get(name)));
+    await yieldPage();
+    render();
+    schedule();
+  }));
+  later.clear();
 }
 
 /* Signs. Each shop letters its own way. */

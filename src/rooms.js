@@ -277,7 +277,13 @@ const fragmentShader = `
     return mix(vec3(.05,.034,.03),vec3(1.05,.72,.42),clamp(band,0.,1.)*(.7+.3*sin(r.x*5.+r.z*3.)));
   }
 
+  #ifdef PERSON
+  uniform float arrival;
+  #endif
   void main() {
+    #ifdef PERSON
+    if (arrival < 1. && arrival <= fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.00584))))) discard;
+    #endif
     #ifdef OUTLINE
     vec3 ink=vTone*vec3(.26,.19,.20)+vec3(.006,.003,.004);
     #ifdef STREET
@@ -482,9 +488,12 @@ export class Room {
     this.anchors = [];
     this.live = [];
     this.people = [];
+    this.characters = [];
+    this.arrival = { value: 0 };
     this.node = null;
     this.uniforms = {
       ...shared,
+      arrival: this.arrival,
       eye: { value: new THREE.Vector3() },
       lamps: { value: Array.from({ length: lampLimit }, () => new THREE.Vector4(0, 2, -2, 0)) },
     };
@@ -523,7 +532,11 @@ export class Room {
     for (const person of this.people) person.settle();
     const matrix = new THREE.Matrix4();
     for (const { mesh, items } of this.live) {
-      items.forEach((item, i) => mesh.setMatrixAt(i, matrix.multiplyMatrices(item.node.matrixWorld, item.matrix)));
+      items.forEach((item, i) => {
+        matrix.multiplyMatrices(item.node.matrixWorld, item.matrix);
+        if (item.held && this.arrival.value < 0.5) matrix.makeScale(0, 0, 0);
+        mesh.setMatrixAt(i, matrix);
+      });
       mesh.instanceMatrix.needsUpdate = true;
     }
   }
@@ -542,6 +555,8 @@ export class Room {
       const mesh = new THREE.Mesh(geometry, material);
       mesh.frustumCulled = false;
       mesh.layers.set(1);
+      mesh.visible = false;
+      this.characters.push(mesh);
       this.group.add(mesh);
     }
     this.people.push(person);
@@ -567,6 +582,7 @@ export class Room {
     const jumble = Math.sin((this.frame.elements[12] + at[12]) * 127.1 + at[13] * 311.7 + at[14] * 74.7) * 4375.85;
     this.batches.get(key).items.push({
       node: this.node,
+      held: this.addingStaff,
       seed: jumble - Math.floor(jumble),
       matrix: new THREE.Matrix4().multiplyMatrices(this.frame, matrix),
       color: new THREE.Color(color),

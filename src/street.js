@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { corner, fronts } from './fronts.js';
 import { buildHouses, loadHouses } from './houses.js';
 import { furnish } from './interiors.js';
-import { loadFaces, paint, recolours, repaint } from './paint.js';
+import { finishSigns, loadFaces, paint, recolours, repaint } from './paint.js';
 import { wildlife } from './wildlife.js';
 import { passersBy } from './passers.js';
 import { loadPeople } from './people.js';
@@ -271,20 +271,19 @@ function sheen() {
   });
 }
 
-export async function loadStreet() {
-  const loader = new THREE.TextureLoader();
-  const lettering = loadFaces();
-  const people = loadPeople('/models/people.bin.gz');
-  const houses = loadHouses('/models/houses.bin.gz');
-  const maps = Promise.all(
-    ['shops', 'shops-west', 'garden', 'valley', 'clouds'].map(async (name) => {
-      const map = await loader.loadAsync(asset('/images/street/' + name + '.webp'));
-      map.colorSpace = THREE.SRGBColorSpace;
-      map.anisotropy = 4;
-      return map;
-    }),
-  );
-  const surfaces = maps.then(async ([east, west]) => {
+async function texture(name) {
+  const map = await new THREE.TextureLoader().loadAsync(asset('/images/street/' + name + '.webp'));
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
+}
+
+export async function loadStreet(narrow) {
+  const lettering = loadFaces(narrow);
+  const houses = loadHouses('/cache/models/houses.bin.gz');
+  const shopsReady = Promise.all(['shops', 'shops-west'].map(texture));
+  const sky = Promise.all(['valley', 'clouds'].map(texture));
+  const surfaces = shopsReady.then(async ([east, west]) => {
     const facades = [];
     for (let i = 0; i < shops.length; i++) {
       const map = repaint((i < 4 ? east : west).image, i, recolours[i]);
@@ -293,11 +292,11 @@ export async function loadStreet() {
     }
     return facades;
   });
-  const [textures, facades] = await Promise.all([maps, surfaces, people, houses, lettering]);
-  return { textures, facades };
+  const [[, west], [valley, clouds], facades] = await Promise.all([shopsReady, sky, surfaces, houses, lettering]);
+  return { west, valley, clouds, facades };
 }
 
-export async function buildStreet(scene, { textures: [, west, garden], facades }, climate) {
+export async function buildStreet(scene, { west, facades }, climate) {
   const random = () => THREE.MathUtils.seededRandom();
   THREE.MathUtils.seededRandom(825);
   const boxShape = new THREE.BoxGeometry();
@@ -359,12 +358,14 @@ export async function buildStreet(scene, { textures: [, west, garden], facades }
     depthWrite: false,
   });
   const foliage = new THREE.MeshBasicMaterial({
-    map: garden,
+    map: west,
+    visible: false,
     side: THREE.DoubleSide,
     alphaTest: 0.5,
     color: 0x98acbd,
   });
-  rustle(foliage);
+  const leaves = { value: 0 };
+  rustle(foliage, leaves);
   const pavement = new THREE.MeshBasicMaterial({ map: stones });
   const local = new THREE.Matrix4();
   const transform = new THREE.Object3D();
@@ -839,5 +840,32 @@ export async function buildStreet(scene, { textures: [, west, garden], facades }
 
   const walkers = passersBy(scene, lights, climate, { radius, circuits, halo: roomHalo });
   const animals = wildlife(scene, climate, places, wires);
-  return { animals, walkers, trees, targets, rooms, lights, lit: facades, circuits, places, foliage, pavement };
+  const waiting = new Set([...rooms, walkers]);
+  const arrivals = new Set();
+  function populate(schedule) {
+    texture('garden').then(map => {
+      foliage.map = map;
+      foliage.visible = true;
+      arrivals.add(leaves);
+      schedule();
+    }).catch(error => console.warn('Garden unavailable', error));
+    loadPeople('/cache/models/people.bin.gz', () => {
+      for (const room of waiting) {
+        if (!room.people.every(person => person.geometry.index)) continue;
+        waiting.delete(room);
+        for (const mesh of room.characters) mesh.visible = true;
+        arrivals.add(room.arrival);
+        schedule();
+      }
+    }).catch(error => console.warn('People unavailable', error));
+    finishSigns(schedule).catch(error => console.warn('Sign lettering unavailable', error));
+  }
+  function reveal(dt, reduced) {
+    for (const fade of arrivals) {
+      fade.value = reduced ? 1 : Math.min(1, fade.value + dt * 3);
+      if (fade.value === 1) arrivals.delete(fade);
+    }
+    return arrivals.has(leaves);
+  }
+  return { populate, reveal, animals, walkers, trees, targets, rooms, lights, lit: facades, circuits, places, foliage, pavement };
 }

@@ -42,6 +42,9 @@ export async function loadHouses(url) {
     const spots = new Float32Array(n * 3);
     for (let i = 0; i < spots.length; i++) spots[i] = position[i] / 3000;
     geometry.setAttribute('position', new THREE.BufferAttribute(spots, 3));
+    for (const data of [bytes(entry.nor, n * 3), bytes(entry.look, n * 4)]) {
+      for (let j = 1; j < data.length; j++) data[j] += data[j - 1];
+    }
     const signed = new Int8Array(buffer, start + entry.nor, n * 3);
     geometry.setAttribute('normal', new THREE.BufferAttribute(interleave(signed, n, 3, Int8Array), 4, true));
     geometry.setAttribute('tone', new THREE.BufferAttribute(interleave(bytes(entry.tone, n * 3), n, 3, Uint8Array), 4, true));

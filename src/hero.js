@@ -14,7 +14,7 @@ const portrait = matchMedia('(max-width: 760px), (max-aspect-ratio: 1/1)');
 const wrap = (value) => THREE.MathUtils.euclideanModulo(value, shops.length);
 
 if (context) {
-  loadStreet()
+  loadStreet(hero.clientWidth / hero.clientHeight < 0.65)
     .then(async assets => {
       await new Promise(resolve => {
         const observer = new IntersectionObserver(([entry]) => {
@@ -30,7 +30,6 @@ if (context) {
 }
 
 async function init(assets) {
-  const maps = assets.textures;
   const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true });
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 85);
@@ -40,14 +39,14 @@ async function init(assets) {
   sun.position.set(-6, 9, 4);
   scene.add(light, sun);
   const air = climate();
-  const { animals, walkers, trees, targets, rooms, lights, lit, circuits, places, foliage, pavement } = await buildStreet(
+  const { populate, reveal, animals, walkers, trees, targets, rooms, lights, lit, circuits, places, foliage, pavement } = await buildStreet(
     scene,
     assets,
     air,
   );
   let needsCover = true;
   let reflectionOnly = true;
-  const draw = landscape(scene, maps[3], maps[4], air);
+  const draw = landscape(scene, assets.valley, assets.clouds, air);
   const setDrips = drips(scene, air, places);
   const size = new THREE.Vector2();
   const setRain = rainLayer(hero.querySelector('.hero-rain'));
@@ -88,6 +87,7 @@ async function init(assets) {
     onScreen = false,
     clock = 0;
 
+  let started = false;
   function render(now) {
     if (needsCover) {
       coverRooms(renderer, scene, rooms, lights);
@@ -115,6 +115,7 @@ async function init(assets) {
     focus = ease(focus, Number(level > 0), 6.5);
     lean.set(ease(lean.x, leanGoal.x, 5), ease(lean.y, leanGoal.y, 5));
     changeSky(dt);
+    const growing = reveal(dt, reduced.matches);
     const index = wrap(Math.round(orbit));
     if (current !== index) {
       current = index;
@@ -169,8 +170,8 @@ async function init(assets) {
       room.guest = i === index && inside > 0.7 ? room.uniforms.eye.value : null;
     });
     // Nobody walks between you and the glass.
-    walkers.look(camera, inside > 0.12);
-    if (!(reduced.matches && still)) walkers.animate(clock + 1, heading, reduced.matches);
+    walkers.look(camera, inside > 0.12 || !walkers.arrival.value);
+    if (walkers.arrival.value && !(reduced.matches && still)) walkers.animate(clock + 1, heading, reduced.matches);
     animals(clock, dt, reduced.matches);
     for (const item of trees) item.rotation.y = heading;
     draw(renderer, camera, 0.4 * Math.sin(heading + 0.19), mobile ? focus : 1, !still, reflectionOnly);
@@ -185,10 +186,14 @@ async function init(assets) {
     if (canvas.hidden && !context.isContextLost()) {
       poster.hidden = true;
       canvas.hidden = controls.hidden = false;
+      if (!started) {
+        started = true;
+        requestAnimationFrame(() => populate(schedule));
+      }
     }
     frame = null;
     settled =
-      orbit === destination &&
+      !growing && orbit === destination &&
       focus === Number(level > 0) &&
       inside === Number(level === 2) &&
       time.resting &&

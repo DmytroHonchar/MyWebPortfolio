@@ -1,4 +1,4 @@
-import { type } from './paint.js';
+import { paint, type } from './paint.js';
 import * as THREE from 'three';
 import {
   bread,
@@ -365,29 +365,23 @@ function cake(r, x, y, z, { color, top = color, fruit, layers = 0, radius = 0.13
   }
 }
 function chalkboard(words, face, w = 384, h = 288) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const c = canvas.getContext('2d');
-  c.fillStyle = '#17211f';
-  c.fillRect(0, 0, w, h);
-  c.fillStyle = '#ecd3ac';
-  c.textAlign = 'center';
-  c.font = type(42, face);
-  c.fillText(words[0], w / 2, 52);
-  c.fillRect(w * 0.2, 68, w * 0.6, 2);
-  c.font = type(26, face);
-  words.slice(1).forEach(([name, price], i) => {
-    const y = 110 + i * 37;
-    c.textAlign = 'left';
-    c.fillText(name, 32, y);
-    c.textAlign = 'right';
-    c.fillText(price, w - 32, y);
+  return paint(w, h, c => {
+    c.fillStyle = '#17211f';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#ecd3ac';
+    c.textAlign = 'center';
+    c.font = type(42, face);
+    c.fillText(words[0], w / 2, 52);
+    c.fillRect(w * 0.2, 68, w * 0.6, 2);
+    c.font = type(26, face);
+    words.slice(1).forEach(([name, price], i) => {
+      const y = 110 + i * 37;
+      c.textAlign = 'left';
+      c.fillText(name, 32, y);
+      c.textAlign = 'right';
+      c.fillText(price, w - 32, y);
+    });
   });
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  return map;
 }
 function board(r, words, face, x, y, w, h) {
   r.box(oak, x, y, 0.045, w + 0.08, h + 0.08, 0.05, wood);
@@ -396,42 +390,36 @@ function board(r, words, face, x, y, w, h) {
 
 // Gilded lettering on the inside of a window.
 export function windowLettering(text, face, size = 136) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 384;
-  const c = canvas.getContext('2d');
-  c.fillStyle = c.strokeStyle = '#f7ecd8';
-  c.font = type(size, face);
-  c.textAlign = 'center';
-  const radius = 1150;
-  const widths = [...text].map((letter) => c.measureText(letter).width + 16);
-  let along = -widths.reduce((a, b) => a + b) / 2;
-  [...text].forEach((letter, i) => {
-    const angle = (along + widths[i] / 2) / radius;
-    along += widths[i];
-    c.save();
-    c.translate(512 + Math.sin(angle) * radius, 170 + radius - Math.cos(angle) * radius);
-    c.rotate(angle);
-    c.fillText(letter, 0, 0);
-    c.restore();
-  });
-  c.lineWidth = 5;
-  for (const s of [-1, 1]) {
+  return paint(1024, 384, c => {
+    c.fillStyle = c.strokeStyle = '#f7ecd8';
+    c.font = type(size, face);
+    c.textAlign = 'center';
+    const radius = 1150;
+    const widths = [...text].map((letter) => c.measureText(letter).width + 16);
+    let along = -widths.reduce((a, b) => a + b) / 2;
+    [...text].forEach((letter, i) => {
+      const angle = (along + widths[i] / 2) / radius;
+      along += widths[i];
+      c.save();
+      c.translate(512 + Math.sin(angle) * radius, 170 + radius - Math.cos(angle) * radius);
+      c.rotate(angle);
+      c.fillText(letter, 0, 0);
+      c.restore();
+    });
+    c.lineWidth = 5;
+    for (const s of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(512 + s * 28, 284);
+      c.bezierCurveTo(512 + s * 90, 236, 512 + s * 120, 326, 512 + s * 210, 280);
+      c.stroke();
+    }
     c.beginPath();
-    c.moveTo(512 + s * 28, 284);
-    c.bezierCurveTo(512 + s * 90, 236, 512 + s * 120, 326, 512 + s * 210, 280);
-    c.stroke();
-  }
-  c.beginPath();
-  c.moveTo(512, 258);
-  c.lineTo(532, 284);
-  c.lineTo(512, 310);
-  c.lineTo(492, 284);
-  c.fill();
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  return map;
+    c.moveTo(512, 258);
+    c.lineTo(532, 284);
+    c.lineTo(512, 310);
+    c.lineTo(492, 284);
+    c.fill();
+  });
 }
 
 // Pictures cropped from the painted props: x, y, width, height in pixels.
@@ -767,18 +755,15 @@ function yoruRamen(r) {
   r.rightWall(() => {
     framed(r, 1.15, 1.95, 0.5, 0.42, art.mountain);
     for (const [i, word] of ['味噌', '醤油', '餃子', '焼酎'].entries()) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 96;
-      canvas.height = 256;
-      const c = canvas.getContext('2d');
-      c.fillStyle = '#d6a76b';
-      c.fillRect(0, 0, 96, 256);
-      c.fillStyle = '#2b1712';
-      c.textAlign = 'center';
-      c.font = type(74, 'Potta One', '"Hiragino Mincho ProN", serif');
-      [...word].forEach((letter, j) => c.fillText(letter, 48, 104 + j * 88));
-      const map = new THREE.CanvasTexture(canvas);
-      map.colorSpace = THREE.SRGBColorSpace;
+      const map = paint(96, 256, c => {
+        c.fillStyle = '#d6a76b';
+        c.fillRect(0, 0, 96, 256);
+        c.fillStyle = '#2b1712';
+        c.textAlign = 'center';
+        c.font = type(74, 'Potta One', '"Hiragino Mincho ProN", serif');
+        [...word].forEach((letter, j) => c.fillText(letter, 48, 104 + j * 88));
+      });
+      map.anisotropy = 1;
       r.box(0xb9824a, 1.75 + i * 0.29, 1.95, 0.04, 0.21, 0.56, 0.03, wood);
       r.plate(map, 1.75 + i * 0.29, 1.95, 0.058, 0.19, 0.53).material.color.setScalar(0.75);
     }
@@ -1194,5 +1179,7 @@ export function furnish(room, index) {
   seed = 4211 + index * 977;
   interiors[index](room);
   stories[index](room);
+  room.addingStaff = true;
   staff[index](room);
+  room.addingStaff = false;
 }

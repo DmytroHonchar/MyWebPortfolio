@@ -1,4 +1,4 @@
-import { modelBuffer, yieldPage } from './assets.js';
+import { modelBuffer, modelResponse, yieldPage } from './assets.js';
 import * as THREE from 'three';
 import { faceUniforms } from './faces.js';
 import { floorY } from './rooms.js';
@@ -11,26 +11,43 @@ const { sin, cos, PI, min, max, abs, hypot } = Math;
 const V = THREE.Vector3;
 const vec = (a) => new V(...a);
 
-let library;
+const { bones, grip, fingers, people, bytes } = __CAST__;
+const models = Object.fromEntries(Object.entries(people).map(([name, p]) =>
+  [name, { geometry: new THREE.BufferGeometry(), rig: p.rig }]));
+const library = { bones: Object.fromEntries(bones.map((bone, i) => [bone, i])), count: bones.length, grip, fingers, cast: models };
 
-export async function loadPeople(url) {
-  const buffer = await modelBuffer(url);
-  const size = new DataView(buffer).getUint32(0, true);
-  const { bones, grip, fingers, people } = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, size)));
-  const base = 4 + size;
-  const cast = {};
-  let slice = performance.now();
+export async function loadPeople(url, ready) {
+  const response = await modelResponse(url);
+  const reader = response.headers.has('Content-Encoding') && response.body?.getReader();
+  const buffer = reader ? new ArrayBuffer(bytes) : await modelBuffer(url, response);
+  const data = new Uint8Array(buffer);
+  let received = reader ? 0 : data.length;
   for (const [name, p] of Object.entries(people)) {
-    const geometry = new THREE.BufferGeometry();
+    const end = p.index + p.indices * 2;
+    while (received < end) {
+      if (!reader) throw new Error('Incomplete people file');
+      const { done, value } = await reader.read();
+      if (done) throw new Error('Incomplete people stream');
+      data.set(value, received);
+      received += value.length;
+    }
+    const { geometry } = models[name];
     // Points are stored as steps from one to the next, a coordinate at a time.
     const steps = (Type, key, size, count) => {
-      const packed = new Type(buffer, base + p[key], size * count);
+      const length = size * count;
+      const packed = new Uint8Array(buffer, p[key], length * Type.BYTES_PER_ELEMENT);
       const out = new Type((size === 3 ? 4 : size) * count);
       const stride = out.length / count;
       for (let k = 0; k < size; k++) {
         let value = 0;
         for (let i = 0; i < count; i++) {
-          value += packed[k * count + i];
+          const j = k * count + i;
+          let delta = packed[j];
+          if (Type === Int16Array) {
+            const code = delta | (packed[length + j] << 8);
+            delta = (code >>> 1) ^ -(code & 1);
+          }
+          value += delta;
           out[i * stride + k] = value;
         }
       }
@@ -45,13 +62,9 @@ export async function loadPeople(url) {
     geometry.setAttribute('joints', read(Uint8Array, 'joints', 4));
     geometry.setAttribute('weights', read(Uint8Array, 'weights', 4, true));
     geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(steps(Int16Array, 'index', 1, p.indices).buffer), 1));
-    cast[name] = { geometry, rig: p.rig };
-    if (performance.now() - slice > 10) {
-      await yieldPage();
-      slice = performance.now();
-    }
+    ready();
+    await yieldPage();
   }
-  library = { bones: Object.fromEntries(bones.map((bone, i) => [bone, i])), count: bones.length, grip, fingers, cast };
 }
 
 // A value with momentum: it speeds up, overshoots a little and settles.
@@ -130,6 +143,7 @@ export class Person {
   constructor(r, x, z, facing, name, { seated = false, lift = 0 } = {}) {
     const { geometry, rig } = library.cast[name];
     const { bones } = library;
+    this.geometry = geometry;
     this.rig = rig;
     this.seated = seated;
     this.root = r.mover();
